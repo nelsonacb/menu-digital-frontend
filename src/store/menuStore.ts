@@ -1,6 +1,29 @@
 import { create } from 'zustand';
 import type { Categoria, Producto } from '../interfaces';
-import api from '../services/api';
+import { categoriasSeed, productosSeed } from '../data';
+
+const transformSeeds = () => {
+  const categorias: Categoria[] = categoriasSeed.map((cat, index) => ({
+    id: String(index + 1),
+    nombre: cat.nombre,
+    orden: cat.orden,
+  }));
+
+  const categoriaMap = new Map<string, string>();
+  categorias.forEach((cat) => categoriaMap.set(cat.nombre, cat.id));
+
+  const productos: Producto[] = productosSeed.map((prod, index) => ({
+    id: String(index + 1),
+    nombre: prod.nombre,
+    descripcion: prod.descripcion,
+    precio: prod.precio,
+    precioUSD: prod.precioUSD,
+    categoriaId: categoriaMap.get(prod.categoriaNombre) || '',
+    subcategoria: prod.subcategoria,
+  }));
+
+  return { categorias, productos };
+};
 
 interface MenuState {
   categorias: Categoria[];
@@ -35,16 +58,15 @@ export const useMenuStore = create<MenuState>((set) => ({
   fetchMenu: async () => {
     set({ loading: true, error: null });
     try {
-      const res = await api.get('/todo');
-      const data = res.data;
+      const data = transformSeeds();
       localStorage.setItem('menuData', JSON.stringify(data));
       set({
         categorias: data.categorias,
         productos: data.productos,
         loading: false,
+        error: null,
       });
     } catch (error) {
-      // Si falla, intentar usar localStorage
       const stored = localStorage.getItem('menuData');
       if (stored) {
         try {
